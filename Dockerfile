@@ -9,6 +9,7 @@ RUN apt-get update \
         python3 \
         python3-pip \
         tzdata \
+    && apt-get upgrade -y libgnutls30 \
     && rm -rf /var/lib/apt/lists/*
 RUN python3 -m pip install --no-cache-dir --break-system-packages --upgrade \
         "Authlib>=1.6.9,<2" \
