@@ -26,8 +26,8 @@ RUN printf '%s\n' \
     '/app/axonhub &' \
     'APP_PID=$!' \
     '' \
-    'echo "正在启动 Cloudflare Tunnel（http2，禁用 QUIC）..."' \
-    'cloudflared tunnel --no-autoupdate --no-quic --protocol http2 run --token "${TUNNEL_TOKEN}" &' \
+    'echo "正在启动 Cloudflare Tunnel（强制 http2）..."' \
+    'cloudflared tunnel --no-autoupdate --protocol http2 run --token "${TUNNEL_TOKEN}" &' \
     'TUNNEL_PID=$!' \
     '' \
     'cleanup() {' \
