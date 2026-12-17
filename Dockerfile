@@ -17,33 +17,46 @@ RUN printf '%s\n' \
     '#!/bin/sh' \
     'set -u' \
     '' \
-    'if [ -z "${TUNNEL_TOKEN:-}" ]; then' \
-    '    echo "错误：未设置 TUNNEL_TOKEN 环境变量" >&2' \
-    '    exit 1' \
-    'fi' \
-    '' \
-    'echo "正在启动 AxonHub..."' \
-    '/app/axonhub &' \
-    'APP_PID=$!' \
-    '' \
-    'echo "正在启动 Cloudflare Tunnel（强制 http2）..."' \
-    'cloudflared tunnel --no-autoupdate --protocol http2 run --token "${TUNNEL_TOKEN}" &' \
-    'TUNNEL_PID=$!' \
+    'APP_PID=""' \
+    'TUNNEL_PID=""' \
     '' \
     'cleanup() {' \
     '    trap - INT TERM EXIT' \
-    '    kill -TERM "$APP_PID" "$TUNNEL_PID" 2>/dev/null || true' \
-    '    wait "$APP_PID" 2>/dev/null || true' \
-    '    wait "$TUNNEL_PID" 2>/dev/null || true' \
+    '' \
+    '    for pid in "$APP_PID" "$TUNNEL_PID"; do' \
+    '        if [ -n "$pid" ]; then' \
+    '            kill -TERM "$pid" 2>/dev/null || true' \
+    '        fi' \
+    '    done' \
+    '' \
+    '    for pid in "$APP_PID" "$TUNNEL_PID"; do' \
+    '        if [ -n "$pid" ]; then' \
+    '            wait "$pid" 2>/dev/null || true' \
+    '        fi' \
+    '    done' \
     '}' \
     '' \
-    'trap cleanup INT TERM EXIT' \
+    'trap cleanup EXIT' \
+    'trap "exit 0" INT TERM' \
+    '' \
+    'if [ -z "${TUNNEL_TOKEN:-}" ]; then' \
+    '    echo "ERROR: TUNNEL_TOKEN is not set." >&2' \
+    '    exit 1' \
+    'fi' \
+    '' \
+    'echo "Starting AxonHub..."' \
+    '/app/axonhub &' \
+    'APP_PID=$!' \
+    '' \
+    'echo "Starting Cloudflare Tunnel using HTTP/2..."' \
+    'cloudflared tunnel --no-autoupdate --protocol http2 run --token "$TUNNEL_TOKEN" &' \
+    'TUNNEL_PID=$!' \
     '' \
     'while kill -0 "$APP_PID" 2>/dev/null && kill -0 "$TUNNEL_PID" 2>/dev/null; do' \
     '    sleep 2' \
     'done' \
     '' \
-    'echo "AxonHub 或 Cloudflare Tunnel 已停止" >&2' \
+    'echo "ERROR: AxonHub or Cloudflare Tunnel has exited." >&2' \
     'exit 1' \
     > /usr/local/bin/start.sh && \
     chmod 755 /usr/local/bin/start.sh
